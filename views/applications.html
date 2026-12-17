@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>My Applications</h1>
+
+{% for application in applications %}
+
+    <h2>{{ application.Title }}</h2>
+
+    <p>Company: {{ application.CompanyName }}</p>
+
+    <p>Applied At: {{ application.AppliedAt }}</p>
+
+    <p>
+        Status:
+        <strong>{{ application.Status }}</strong>
+    </p>
+
+    <p>Cover Note: {{ application.CoverNote }}</p>
+
+    {% if application.Status == 'Applied' %}
+
+        <form method="post"
+              action="/applications/{{ application.ApplicationId }}/withdraw">
+
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+
+            <button type="submit">
+                Withdraw Application
+            </button>
+
+        </form>
+
+    {% endif %}
+
+    <hr>
+
+{% else %}
+
+    <p>You have not applied for any internships.</p>
+
+{% endfor %}
+
+<a href="/internships">Browse Internships</a>
+
+{% endblock %}

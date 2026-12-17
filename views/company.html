@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Company Profile</h1>
+
+<p>
+    Verification Status:
+    {{ company.VerificationStatus if company else 'Pending' }}
+</p>
+
+<form method="post">
+
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+
+    <label>Company Name</label>
+
+    <input name="name"
+           value="{{ company.Name if company else '' }}"
+           required>
+
+    <label>Description</label>
+
+    <textarea name="description" required>{{ company.Description if company else '' }}</textarea>
+
+    <label>Website</label>
+
+    <input name="website"
+           value="{{ company.Website if company else '' }}"
+           required>
+
+    <label>Contact</label>
+
+    <input name="contact"
+           value="{{ company.Contact if company else '' }}"
+           required>
+
+    <button type="submit">Save Company Profile</button>
+
+</form>
+
+{% endblock %}

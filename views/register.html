@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Register</h1>
+
+<form method="post">
+
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+
+    <label>Full Name</label>
+    <input type="text" name="name" required>
+
+    <label>Email</label>
+    <input type="email" name="email" required>
+
+    <label>Password</label>
+    <input type="password" name="password"
+           minlength="8" required>
+
+    <label>Role</label>
+
+    <select name="role">
+        <option value="Student">Student</option>
+        <option value="Recruiter">Recruiter</option>
+    </select>
+
+    <button type="submit">Register</button>
+
+</form>
+
+<p>Already have an account?</p>
+
+<a href="/login">Login</a>
+
+{% endblock %}

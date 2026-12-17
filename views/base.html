@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Internship Career Portal</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<nav>
+    <a href="/">Internship Career Portal</a>
+
+    {% if user %}
+
+      {% if user.Role == 'Student' %}
+
+    <a href="/student/profile">My Profile</a>
+    <a href="/student/cv">My CV</a>
+    <a href="/internships">Internships</a>
+    <a href="/applications">My Applications</a>
+{% endif %}
+
+        {% if user.Role == 'Recruiter' %}
+            <a href="/recruiter/company">Company Profile</a>
+        {% endif %}
+
+        <span>Welcome, {{ user.Name }}</span>
+
+        <form action="/logout" method="post">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button>Logout</button>
+        </form>
+
+    {% else %}
+
+        <a href="/register">Register</a>
+        <a href="/login">Login</a>
+
+    {% endif %}
+</nav>
+
+<main>
+
+    {% if message %}
+        <p class="message">{{ message }}</p>
+    {% endif %}
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    {% block content %}
+    {% endblock %}
+
+</main>
+
+</body>
+</html>

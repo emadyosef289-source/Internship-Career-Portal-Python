@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Available Internships</h1>
+
+<form method="get" action="/internships">
+
+    <label>Search</label>
+
+    <input name="keyword"
+           value="{{ keyword }}"
+           placeholder="Search internships">
+
+    <label>Skills</label>
+
+    <input name="skills"
+           value="{{ skills }}"
+           placeholder="Required skills">
+
+    <label>Job Type</label>
+
+    <select name="job_type">
+
+        <option value="">All Types</option>
+
+        <option value="Full-time"
+            {% if job_type == 'Full-time' %}selected{% endif %}>
+            Full-time
+        </option>
+
+        <option value="Part-time"
+            {% if job_type == 'Part-time' %}selected{% endif %}>
+            Part-time
+        </option>
+
+    </select>
+
+    <button type="submit">Search</button>
+
+    <a href="/internships">Reset</a>
+
+</form>
+
+<hr>
+
+{% for listing in listings %}
+
+    <h2>{{ listing.Title }}</h2>
+
+    <p>Company: {{ listing.CompanyName }}</p>
+
+    <p>Location: {{ listing.Location }}</p>
+
+    <p>Skills: {{ listing.Skills }}</p>
+
+    <p>Job Type: {{ listing.JobType }}</p>
+
+    <p>Deadline: {{ listing.Deadline }}</p>
+
+    <a href="/internships/{{ listing.ListingId }}">
+        View Details
+    </a>
+
+    <hr>
+
+{% else %}
+
+    <p>No internships found.</p>
+
+{% endfor %}
+
+{% endblock %}
