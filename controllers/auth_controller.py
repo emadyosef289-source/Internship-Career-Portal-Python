@@ -1,31 +1,27 @@
-from fastapi import APIRouter, Request, Form
+from flask import Blueprint, request, session, current_app
 from database import connect
 from models import user
 from helpers import page, redirect, check_csrf, flash
 
-
-router = APIRouter()
+router = Blueprint("auth", __name__)
 
 
 @router.get("/register")
-def register_page(request: Request):
+def register_page():
     return page(request, "register.html")
 
 
 @router.post("/register")
-def register(
-    request: Request,
-    name: str = Form(""),
-    email: str = Form(""),
-    password: str = Form(""),
-    role: str = Form(""),
-    csrf: str = Form("")
-):
-
+def register():
+    name = request.form.get("name", "")
+    email = request.form.get("email", "")
+    password = request.form.get("password", "")
+    role = request.form.get("role", "")
+    csrf = request.form.get("csrf", "")
     check_csrf(request, csrf)
 
     try:
-        with connect(request.app.state.db_path) as db:
+        with connect(current_app.config["DB_PATH"]) as db:
 
             user.register(
                 db,
@@ -48,21 +44,19 @@ def register(
 
 
 @router.get("/login")
-def login_page(request: Request):
+def login_page():
     return page(request, "login.html")
 
 
 @router.post("/login")
-def login(
-    request: Request,
-    email: str = Form(""),
-    password: str = Form(""),
-    csrf: str = Form("")
-):
+def login():
+    email = request.form.get("email", "")
+    password = request.form.get("password", "")
+    csrf = request.form.get("csrf", "")
 
     check_csrf(request, csrf)
 
-    with connect(request.app.state.db_path) as db:
+    with connect(current_app.config["DB_PATH"]) as db:
         account = user.find_by_email(
             db,
             email.strip().lower()
@@ -85,21 +79,20 @@ def login(
             error="Account is not active"
         )
 
-    request.session.clear()
+    session.clear()
 
-    request.session["user_id"] = account["UserId"]
+    session["user_id"] = account["UserId"]
+    session.permanent = True
 
     return redirect("/")
 
 
 @router.post("/logout")
-def logout(
-    request: Request,
-    csrf: str = Form("")
-):
+def logout():
+    csrf = request.form.get("csrf", "")
 
     check_csrf(request, csrf)
 
-    request.session.clear()
+    session.clear()
 
     return redirect("/login")
