@@ -78,3 +78,13 @@ CREATE TABLE IF NOT EXISTS Applications (
 
     UNIQUE (StudentId, ListingId)
 );
+CREATE TABLE IF NOT EXISTS PasswordResetTokens (
+    TokenId INTEGER PRIMARY KEY,
+    UserId INTEGER NOT NULL,
+    TokenHash TEXT NOT NULL UNIQUE,
+    ExpiresAt TEXT NOT NULL,
+    Used INTEGER NOT NULL DEFAULT 0,
+
+    FOREIGN KEY (UserId)
+        REFERENCES Users(UserId)
+);
