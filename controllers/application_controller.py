@@ -1,6 +1,6 @@
 import sqlite3
 
-from fastapi import APIRouter, Request, Form
+from flask import Blueprint, request, current_app
 
 from database import connect
 from models import application
@@ -9,15 +9,15 @@ from helpers import page, redirect
 from helpers import require_role, check_csrf, flash
 
 
-router = APIRouter(prefix="/applications")
+router = Blueprint("applications", __name__, url_prefix="/applications")
 
 
 @router.get("")
-def index(request: Request):
+def index():
 
     student_id = require_role(request, "Student")
 
-    with connect(request.app.state.db_path) as db:
+    with connect(current_app.config["DB_PATH"]) as db:
 
         applications = application.get_all(
             db,
@@ -32,12 +32,10 @@ def index(request: Request):
 
 
 @router.post("/apply/{listing_id}")
-def apply(
-    request: Request,
-    listing_id: int,
-    cover_note: str = Form(""),
-    csrf: str = Form("")
-):
+@router.post("/apply/<int:listing_id>")
+def apply(listing_id):
+    cover_note = request.form.get("cover_note", "")
+    csrf = request.form.get("csrf", "")
 
     student_id = require_role(request, "Student")
 
@@ -45,7 +43,7 @@ def apply(
 
     try:
 
-        with connect(request.app.state.db_path) as db:
+        with connect(current_app.config["DB_PATH"]) as db:
 
             application.apply(
                 db,
@@ -70,18 +68,15 @@ def apply(
     return redirect("/applications")
 
 
-@router.post("/{application_id}/withdraw")
-def withdraw(
-    request: Request,
-    application_id: int,
-    csrf: str = Form("")
-):
+@router.post("/<int:application_id>/withdraw")
+def withdraw(application_id):
+    csrf = request.form.get("csrf", "")
 
     student_id = require_role(request, "Student")
 
     check_csrf(request, csrf)
 
-    with connect(request.app.state.db_path) as db:
+    with connect(current_app.config["DB_PATH"]) as db:
 
         success = application.withdraw(
             db,

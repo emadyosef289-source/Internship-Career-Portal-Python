@@ -1,21 +1,21 @@
 import secrets
-from fastapi import HTTPException
-from fastapi.responses import RedirectResponse
+from flask import session, current_app, abort, render_template
+from flask import redirect as flask_redirect
 from database import connect
 from models import user
 
 
 def redirect(url):
-    return RedirectResponse(url, status_code=303)
+    return flask_redirect(url, code=303)
 
 
 def current_user(request):
-    user_id = request.session.get("user_id")
+    user_id = session.get("user_id")
 
     if user_id is None:
         return None
 
-    with connect(request.app.state.db_path) as db:
+    with connect(current_app.config["DB_PATH"]) as db:
         account = user.find_by_id(db, user_id)
 
     if account is None or account["AccountStatus"] != "Active":
@@ -28,37 +28,32 @@ def require_role(request, role):
     account = current_user(request)
 
     if account is None:
-        raise HTTPException(401, "Please log in first")
+       abort(401, "Please log in first")
 
     if account["Role"] != role:
-        raise HTTPException(403, "Access denied")
+       abort(403, "Access denied") 
 
     return account["UserId"]
 
 
 def page(request, template, **context):
 
-    if "csrf" not in request.session:
-        request.session["csrf"] = secrets.token_urlsafe(32)
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(32)
 
-    return request.app.state.templates.TemplateResponse(
-        request=request,
-        name=template,
-        context={
-            "user": current_user(request),
-            "csrf": request.session["csrf"],
-            "message": request.session.pop("message", ""),
-            **context
-        }
+    return render_template(
+        template,
+        user=current_user(request),
+        csrf=session["csrf"],
+        message=session.pop("message", ""),
+        **context
     )
 
-
 def check_csrf(request, token):
-    expected = request.session.get("csrf", "")
+    expected = session.get("csrf", "")
 
-    if not expected or not secrets.compare_digest(expected, token):
-        raise HTTPException(403, "Invalid form token")
-
+    if not expected or not isinstance(token, str) or not secrets.compare_digest(expected, token):
+        abort(403, "Invalid form token")
 
 def flash(request, message):
-    request.session["message"] = message
+    session["message"] = message

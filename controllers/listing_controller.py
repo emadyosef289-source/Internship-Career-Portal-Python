@@ -1,24 +1,22 @@
-from fastapi import APIRouter, Request, HTTPException
+from flask import Blueprint, request, current_app, abort
 
 from database import connect
 from helpers import page, require_role
 from models import internship_listing
 
 
-router = APIRouter(prefix="/internships")
+router = Blueprint("listings", __name__, url_prefix="/internships")
 
 
 @router.get("")
-def index(
-    request: Request,
-    keyword: str = "",
-    skills: str = "",
-    job_type: str = ""
-):
+def index():
+    keyword = request.args.get("keyword", "")
+    skills = request.args.get("skills", "")
+    job_type = request.args.get("job_type", "")
 
     require_role(request, "Student")
 
-    with connect(request.app.state.db_path) as db:
+    with connect(	"current_app.config[""DB_PATH""]") as db:
 
         listings = internship_listing.get_all(
             db,
@@ -37,12 +35,12 @@ def index(
     )
 
 
-@router.get("/{listing_id}")
-def details(request: Request, listing_id: int):
+@router.get("/<int:listing_id>")
+def details(listing_id):
 
     require_role(request, "Student")
 
-    with connect(request.app.state.db_path) as db:
+    with connect(	"current_app.config[""DB_PATH""]") as db:
 
         listing = internship_listing.find(
             db,
@@ -50,7 +48,7 @@ def details(request: Request, listing_id: int):
         )
 
     if listing is None:
-        raise HTTPException(
+        abort(
             404,
             "Internship not found"
         )
