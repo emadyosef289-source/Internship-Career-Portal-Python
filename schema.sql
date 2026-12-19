@@ -88,3 +88,14 @@ CREATE TABLE IF NOT EXISTS PasswordResetTokens (
     FOREIGN KEY (UserId)
         REFERENCES Users(UserId)
 );
+CREATE TABLE IF NOT EXISTS Interviews (
+    InterviewId INTEGER PRIMARY KEY,
+    ApplicationId INTEGER NOT NULL,
+    InterviewDate TEXT NOT NULL,
+    InterviewTime TEXT NOT NULL,
+    Location TEXT NOT NULL,
+    Notes TEXT,
+    Status TEXT NOT NULL DEFAULT 'Scheduled',
+    FOREIGN KEY (ApplicationId)
+        REFERENCES Applications(ApplicationId)
+);

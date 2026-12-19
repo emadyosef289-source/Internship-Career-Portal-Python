@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 
 DATA.mkdir(exist_ok=True)
-
 app = Flask(__name__, template_folder="views", static_folder="static")
 
 # Database
@@ -87,4 +86,4 @@ if __name__ == "__main__":
         "http://127.0.0.1:8000"
     )).start()
 
-app.run(host="127.0.0.1", port=8000)
+    app.run(host="127.0.0.1", port=8000)
