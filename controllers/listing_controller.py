@@ -1,6 +1,7 @@
 from flask import Blueprint, request, abort
 from helpers import page, require_role
 from repositories import listing_repository
+from listing_strategy import get_strategy
 
 
 router = Blueprint(
@@ -10,9 +11,11 @@ router = Blueprint(
 
 @router.get("")
 def index():
+
     keyword = request.args.get("keyword", "")
     skills = request.args.get("skills", "")
     job_type = request.args.get("job_type", "")
+    sort_by = request.args.get("sort_by", "")
 
     require_role(request, "Student")
 
@@ -20,13 +23,17 @@ def index():
         keyword, skills, job_type
     )
 
+    strategy = get_strategy(sort_by)
+    listings = strategy.sort(listings)
+
     return page(
         request,
         "listings.html",
         listings=listings,
         keyword=keyword,
         skills=skills,
-        job_type=job_type
+        job_type=job_type,
+        sort_by=sort_by
     )
 
 
