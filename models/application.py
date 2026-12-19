@@ -109,8 +109,9 @@ def for_listing(db, company_id, listing_id):
         JOIN CVs c
         ON a.CVId = c.CVId
 
-        WHERE a.ListingId = ?
-        AND i.CompanyId = ?
+WHERE a.ListingId = ?
+AND i.CompanyId = ?
+AND a.Status != 'Withdrawn'
 
         ORDER BY a.AppliedAt DESC, a.ApplicationId DESC
         """,
@@ -132,9 +133,9 @@ def find_for_company(db, company_id, application_id):
 
         JOIN CVs c
         ON a.CVId = c.CVId
-
-        WHERE a.ApplicationId = ?
-        AND i.CompanyId = ?
+WHERE a.ApplicationId = ?
+AND i.CompanyId = ?
+AND a.Status != 'Withdrawn'
         """,
         (application_id, company_id)
     ).fetchone()

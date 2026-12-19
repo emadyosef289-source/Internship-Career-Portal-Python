@@ -27,8 +27,10 @@ def verify_company(db, company_id, status):
 
     if cursor.rowcount == 0:
         raise ValueError("Company not found")
-    def get_listings(db):
-       return db.execute(
+
+
+def get_listings(db):
+    return db.execute(
         """
         SELECT i.*, c.Name AS CompanyName
         FROM InternshipListings i
@@ -40,6 +42,7 @@ def verify_company(db, company_id, status):
 
 
 def close_listing(db, listing_id):
+
     cursor = db.execute(
         """
         UPDATE InternshipListings

@@ -1,14 +1,8 @@
-from models import interview
 from pathlib import Path
-from uuid import uuid4
-
-from flask import Blueprint, request, current_app, abort, send_file
-
-from database import connect
+from flask import Blueprint, request, abort, send_file
+from repositories import student_repository
 from helpers import page, redirect
 from helpers import require_role, check_csrf, flash
-
-from models import student, cv
 
 
 router = Blueprint("student", __name__, url_prefix="/student")
@@ -21,9 +15,8 @@ def profile_page():
 
     student_id = require_role(request, "Student")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        record = student.find(db, student_id)
-        
+    record = student_repository.find(student_id)
+
     if record is None:
         abort(404, "Student not found")
 
@@ -47,19 +40,16 @@ def update_profile():
     check_csrf(request, csrf)
 
     try:
-        with connect(current_app.config["DB_PATH"]) as db:
+        updated = student_repository.update(
+            student_id,
+            major,
+            skills,
+            int(graduation_year),
+            summary
+        )
 
-            if student.find(db, student_id) is None:
-                abort(404, "Student not found")
-
-            student.update(
-                db,
-                student_id,
-                major,
-                skills,
-                int(graduation_year),
-                summary
-            )
+        if not updated:
+            abort(404, "Student not found")
 
         flash(request, "Profile updated successfully")
 
@@ -74,8 +64,7 @@ def cv_page():
 
     student_id = require_role(request, "Student")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        record = cv.latest(db, student_id)
+    record = student_repository.latest_cv(student_id)
 
     return page(request, "cv.html", cv=record)
 
@@ -110,24 +99,11 @@ def upload_cv():
         flash(request, "Select a PDF file up to 5 MB")
         return redirect("/student/cv")
 
-    file_name = uuid4().hex + ".pdf"
-
-    path = current_app.config["UPLOADS"] / file_name
-
-    path.write_bytes(content)
-
-    try:
-        with connect(current_app.config["DB_PATH"]) as db:
-            cv.add(
-                db,
-                student_id,
-                original_name,
-                file_name
-            )
-
-    except Exception:
-        path.unlink(missing_ok=True)
-        raise
+    student_repository.upload_cv(
+        student_id,
+        original_name,
+        content
+    )
 
     flash(request, "CV uploaded successfully")
 
@@ -139,15 +115,15 @@ def download_cv(cv_id):
 
     student_id = require_role(request, "Student")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        record = cv.find_owned(db, student_id, cv_id)
+    record, path = student_repository.download_cv(
+        student_id,
+        cv_id
+    )
 
     if record is None:
         abort(404, "CV not found")
 
-    path = current_app.config["UPLOADS"] / record["FilePath"]
-
-    if not path.is_file():
+    if path is None:
         abort(404, "File not found")
 
     return send_file(
@@ -156,11 +132,17 @@ def download_cv(cv_id):
         as_attachment=True,
         download_name=record["FileName"]
     )
+
+
 @router.get("/interviews")
 def interviews_page():
+
     student_id = require_role(request, "Student")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        interviews = interview.get_student_interviews(db, student_id)
+    interviews = student_repository.get_interviews(student_id)
 
-    return page(request, "interviews.html", interviews=interviews)
+    return page(
+        request,
+        "interviews.html",
+        interviews=interviews
+    )

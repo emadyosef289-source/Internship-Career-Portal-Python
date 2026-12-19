@@ -1,10 +1,7 @@
-from flask import Blueprint, request, current_app, abort, send_file
-from models import interview
-from database import connect
+from flask import Blueprint, request, abort, send_file
+from repositories import application_repository
 from helpers import page, redirect
 from helpers import require_role, check_csrf, flash
-
-from models import recruiter, internship_listing, application
 
 
 router = Blueprint(
@@ -19,30 +16,23 @@ def applicants(listing_id):
 
     recruiter_id = require_role(request, "Recruiter")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-
-        record = recruiter.find(db, recruiter_id)
-
-        if record is None or record["CompanyId"] is None:
-            abort(404, "Recruiter not found")
-
-        listing = internship_listing.find_for_company(
-            db, record["CompanyId"], listing_id
+    try:
+        listing, applications = application_repository.get_applicants(
+            recruiter_id, listing_id
         )
 
-        if listing is None:
-            abort(404, "Listing not found")
+    except LookupError:
+        abort(404, "Recruiter not found")
 
-        applications = application.for_listing(
-            db, record["CompanyId"], listing_id
-        )
+    if listing is None:
+        abort(404, "Listing not found")
 
     return page(
         request,
         "applicants.html",
         listing=listing,
         applications=applications,
-        statuses=application.STATUSES
+        statuses=application_repository.STATUSES
     )
 
 
@@ -51,24 +41,18 @@ def applicant_cv(application_id):
 
     recruiter_id = require_role(request, "Recruiter")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-
-        record = recruiter.find(db, recruiter_id)
-
-        if record is None or record["CompanyId"] is None:
-            abort(404, "Recruiter not found")
-
-        applied = application.find_for_company(
-            db, record["CompanyId"], application_id
+    try:
+        applied, path = application_repository.download_cv(
+            recruiter_id, application_id
         )
+
+    except LookupError:
+        abort(404, "Recruiter not found")
 
     if applied is None:
         abort(404, "Application not found")
 
-    uploads = current_app.config["UPLOADS"].resolve()
-    path = (uploads / applied["CVFilePath"]).resolve()
-
-    if not path.is_relative_to(uploads) or not path.is_file():
+    if path is None:
         abort(404, "File not found")
 
     return send_file(
@@ -89,26 +73,25 @@ def update_application_status(application_id):
 
     check_csrf(request, csrf)
 
-    with connect(current_app.config["DB_PATH"]) as db:
+    try:
+        listing_id = application_repository.set_status(
+            recruiter_id, application_id, status
+        )
 
-        record = recruiter.find(db, recruiter_id)
+    except LookupError:
+        abort(404, "Recruiter not found")
 
-        if record is None or record["CompanyId"] is None:
-            abort(404, "Recruiter not found")
-
-        try:
-           listing_id = application.set_status(
-                db, record["CompanyId"], application_id, status, recruiter_id
-)
-        except ValueError as error:
-            flash(request, str(error))
-            return redirect("/recruiter/listings")
+    except ValueError as error:
+        flash(request, str(error))
+        return redirect("/recruiter/listings")
 
     flash(request, "Application status updated")
 
     return redirect(
         f"/recruiter/listings/{listing_id}/applicants"
     )
+
+
 @router.post("/applications/<int:application_id>/interview")
 def schedule_interview(application_id):
 
@@ -116,28 +99,23 @@ def schedule_interview(application_id):
 
     check_csrf(request, request.form.get("csrf", ""))
 
-    with connect(current_app.config["DB_PATH"]) as db:
+    try:
+        application_repository.schedule(
+            recruiter_id,
+            application_id,
+            request.form.get("date", ""),
+            request.form.get("time", ""),
+            request.form.get("mode", ""),
+            request.form.get("location", ""),
+            request.form.get("notes", "")
+        )
 
-        record = recruiter.find(db, recruiter_id)
+    except LookupError:
+        abort(403)
 
-        if record is None or record["CompanyId"] is None:
-            abort(403)
-
-        try:
-            interview.schedule(
-                db,
-                record["CompanyId"],
-                application_id,
-                request.form.get("date", ""),
-                request.form.get("time", ""),
-                request.form.get("mode", ""),
-                request.form.get("location", ""),
-                request.form.get("notes", "")
-            )
-
-        except ValueError as error:
-            flash(request, str(error))
-            return redirect("/recruiter/listings")
+    except ValueError as error:
+        flash(request, str(error))
+        return redirect("/recruiter/listings")
 
     flash(request, "Interview scheduled successfully")
 

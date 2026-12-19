@@ -1,10 +1,7 @@
-from flask import Blueprint, request, current_app, abort
-
-from database import connect
+from flask import Blueprint, request, abort
 from helpers import page, redirect
 from helpers import require_role, check_csrf, flash
-
-from models import recruiter, company_profile, internship_listing
+from repositories import listing_repository
 
 
 router = Blueprint(
@@ -14,45 +11,18 @@ router = Blueprint(
 )
 
 
-def verified_company_id(db, recruiter_id):
-
-    record = recruiter.find(db, recruiter_id)
-
-    if record is None:
-        abort(404, "Recruiter not found")
-
-    company_id = record["CompanyId"]
-
-    if not company_profile.is_verified(db, company_id):
-        return None
-
-    return company_id
-
-
 @router.get("/listings")
 def my_listings():
 
     recruiter_id = require_role(request, "Recruiter")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-
-        record = recruiter.find(db, recruiter_id)
-
-        if record is None:
-            abort(404, "Recruiter not found")
-
-        listings = []
-
-        if record["CompanyId"] is not None:
-            listings = internship_listing.for_company(
-                db,
-                record["CompanyId"]
-            )
-
-        verified = company_profile.is_verified(
-            db,
-            record["CompanyId"]
+    try:
+        listings, verified = listing_repository.my_listings(
+            recruiter_id
         )
+
+    except LookupError:
+        abort(404, "Recruiter not found")
 
     return page(
         request,
@@ -67,8 +37,13 @@ def new_listing_page():
 
     recruiter_id = require_role(request, "Recruiter")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        company_id = verified_company_id(db, recruiter_id)
+    try:
+        company_id = listing_repository.get_verified_company(
+            recruiter_id
+        )
+
+    except LookupError:
+        abort(404, "Recruiter not found")
 
     if company_id is None:
         flash(request, "Your company must be verified before posting")
@@ -78,7 +53,7 @@ def new_listing_page():
         request,
         "listing_form.html",
         listing=None,
-        job_types=internship_listing.JOB_TYPES
+        job_types=listing_repository.JOB_TYPES
     )
 
 
@@ -100,47 +75,45 @@ def create_listing():
 
     check_csrf(request, csrf)
 
-    with connect(current_app.config["DB_PATH"]) as db:
+    try:
+        created = listing_repository.create(
+            recruiter_id,
+            title.strip(),
+            description.strip(),
+            location.strip(),
+            eligibility.strip(),
+            skills.strip(),
+            job_type,
+            start_date,
+            end_date,
+            deadline
+        )
 
-        company_id = verified_company_id(db, recruiter_id)
-
-        if company_id is None:
+        if not created:
             flash(request, "Your company must be verified before posting")
             return redirect("/recruiter/company")
 
-        try:
-            internship_listing.create(
-                db,
-                company_id,
-                title.strip(),
-                description.strip(),
-                location.strip(),
-                eligibility.strip(),
-                skills.strip(),
-                job_type,
-                start_date,
-                end_date,
-                deadline
-            )
+    except LookupError:
+        abort(404, "Recruiter not found")
 
-        except ValueError as error:
-            return page(
-                request,
-                "listing_form.html",
-                error=str(error),
-                listing={
-                    "Title": title,
-                    "Description": description,
-                    "Location": location,
-                    "Eligibility": eligibility,
-                    "Skills": skills,
-                    "JobType": job_type,
-                    "StartDate": start_date,
-                    "EndDate": end_date,
-                    "Deadline": deadline
-                },
-                job_types=internship_listing.JOB_TYPES
-            )
+    except ValueError as error:
+        return page(
+            request,
+            "listing_form.html",
+            error=str(error),
+            listing={
+                "Title": title,
+                "Description": description,
+                "Location": location,
+                "Eligibility": eligibility,
+                "Skills": skills,
+                "JobType": job_type,
+                "StartDate": start_date,
+                "EndDate": end_date,
+                "Deadline": deadline
+            },
+            job_types=listing_repository.JOB_TYPES
+        )
 
     flash(request, "Internship listing created successfully")
 
@@ -152,17 +125,17 @@ def edit_listing_page(listing_id):
 
     recruiter_id = require_role(request, "Recruiter")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-
-        company_id = verified_company_id(db, recruiter_id)
-
-        if company_id is None:
-            flash(request, "Your company must be verified first")
-            return redirect("/recruiter/company")
-
-        listing = internship_listing.find_for_company(
-            db, company_id, listing_id
+    try:
+        verified, listing = listing_repository.find_for_company(
+            recruiter_id, listing_id
         )
+
+    except LookupError:
+        abort(404, "Recruiter not found")
+
+    if not verified:
+        flash(request, "Your company must be verified first")
+        return redirect("/recruiter/company")
 
     if listing is None:
         abort(404, "Listing not found")
@@ -176,7 +149,7 @@ def edit_listing_page(listing_id):
         "listing_form.html",
         listing=listing,
         editing=True,
-        job_types=internship_listing.JOB_TYPES
+        job_types=listing_repository.JOB_TYPES
     )
 
 
@@ -198,50 +171,48 @@ def edit_listing(listing_id):
 
     check_csrf(request, csrf)
 
-    with connect(current_app.config["DB_PATH"]) as db:
+    try:
+        updated = listing_repository.update(
+            recruiter_id,
+            listing_id,
+            title.strip(),
+            description.strip(),
+            location.strip(),
+            eligibility.strip(),
+            skills.strip(),
+            job_type,
+            start_date,
+            end_date,
+            deadline
+        )
 
-        company_id = verified_company_id(db, recruiter_id)
-
-        if company_id is None:
+        if not updated:
             flash(request, "Your company must be verified first")
             return redirect("/recruiter/company")
 
-        try:
-            internship_listing.update(
-                db,
-                company_id,
-                listing_id,
-                title.strip(),
-                description.strip(),
-                location.strip(),
-                eligibility.strip(),
-                skills.strip(),
-                job_type,
-                start_date,
-                end_date,
-                deadline
-            )
+    except LookupError:
+        abort(404, "Recruiter not found")
 
-        except ValueError as error:
-            return page(
-                request,
-                "listing_form.html",
-                error=str(error),
-                editing=True,
-                listing={
-                    "ListingId": listing_id,
-                    "Title": title,
-                    "Description": description,
-                    "Location": location,
-                    "Eligibility": eligibility,
-                    "Skills": skills,
-                    "JobType": job_type,
-                    "StartDate": start_date,
-                    "EndDate": end_date,
-                    "Deadline": deadline
-                },
-                job_types=internship_listing.JOB_TYPES
-            )
+    except ValueError as error:
+        return page(
+            request,
+            "listing_form.html",
+            error=str(error),
+            editing=True,
+            listing={
+                "ListingId": listing_id,
+                "Title": title,
+                "Description": description,
+                "Location": location,
+                "Eligibility": eligibility,
+                "Skills": skills,
+                "JobType": job_type,
+                "StartDate": start_date,
+                "EndDate": end_date,
+                "Deadline": deadline
+            },
+            job_types=listing_repository.JOB_TYPES
+        )
 
     flash(request, "Internship listing updated successfully")
 
@@ -257,23 +228,17 @@ def close_listing(listing_id):
 
     check_csrf(request, csrf)
 
-    with connect(current_app.config["DB_PATH"]) as db:
+    try:
+        listing_repository.close(
+            recruiter_id, listing_id
+        )
 
-        record = recruiter.find(db, recruiter_id)
+    except LookupError:
+        abort(404, "Recruiter not found")
 
-        if record is None or record["CompanyId"] is None:
-            abort(404, "Recruiter not found")
-
-        try:
-            internship_listing.close(
-                db,
-                record["CompanyId"],
-                listing_id
-            )
-
-        except ValueError as error:
-            flash(request, str(error))
-            return redirect("/recruiter/listings")
+    except ValueError as error:
+        flash(request, str(error))
+        return redirect("/recruiter/listings")
 
     flash(request, "Internship listing closed")
 

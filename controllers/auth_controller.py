@@ -2,8 +2,8 @@ import os
 from email_service import send_reset_email
 from urllib.parse import urlencode
 from flask import Blueprint, request, session, current_app
-from database import connect
-from models import user, password_reset
+from models import user
+from repositories import user_repository
 from helpers import page, redirect, check_csrf, flash
 
 router = Blueprint("auth", __name__)
@@ -25,14 +25,12 @@ def register():
     check_csrf(request, csrf)
 
     try:
-        with connect(current_app.config["DB_PATH"]) as db:
-            user.register(
-                db,
-                name.strip(),
-                email.strip().lower(),
-                password,
-                role
-            )
+        user_repository.register(
+            name.strip(),
+            email.strip().lower(),
+            password,
+            role
+        )
 
     except ValueError as error:
         return page(
@@ -59,11 +57,9 @@ def login():
 
     check_csrf(request, csrf)
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        account = user.find_by_email(
-            db,
-            email.strip().lower()
-        )
+    account = user_repository.find_by_email(
+        email.strip().lower()
+    )
 
     if account is None or not user.verify_password(
         password,
@@ -113,28 +109,20 @@ def forgot_password():
 
     check_csrf(request, csrf)
 
-    token = None
-
-    with connect(current_app.config["DB_PATH"]) as db:
-        db.execute("BEGIN IMMEDIATE")
-
-    account = user.find_by_email(db, email)
-
-    if account is not None and account["AccountStatus"] == "Active":
-        if password_reset.can_request_reset(db, account["UserId"]):
-            token = password_reset.create_reset_token(db, account["UserId"])
+    token = user_repository.create_reset_token(email)
 
     if token is not None:
+
         if os.environ.get("HTTPS_ENABLED") == "1":
             reset_link = "https://127.0.0.1:8000/reset-password?"
-    else:
-        reset_link = "http://127.0.0.1:8000/reset-password?"
+        else:
+            reset_link = "http://127.0.0.1:8000/reset-password?"
 
-    reset_link += urlencode({"token": token})
+        reset_link += urlencode({"token": token})
 
-    try:
-        send_reset_email(email, reset_link)
-    except Exception:
+        try:
+            send_reset_email(email, reset_link)
+        except Exception:
             current_app.logger.error("Reset email delivery failed")
 
     flash(request, "If the email exists, a reset link will be sent")
@@ -146,8 +134,7 @@ def forgot_password():
 def reset_password_page():
     token = request.args.get("token", "")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        record = password_reset.find_valid_token(db, token)
+    record = user_repository.find_valid_token(token)
 
     if record is None:
         flash(request, "Invalid or expired reset link")
@@ -185,25 +172,9 @@ def reset_password():
             error="Passwords do not match"
         )
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        db.execute("BEGIN IMMEDIATE")
-
-        record = password_reset.find_valid_token(db, token)
-
-        if record is None:
-            flash(request, "Invalid or expired reset link")
-            return redirect("/forgot-password")
-
-        user.update_password(
-            db,
-            record["UserId"],
-            password
-        )
-
-        password_reset.mark_token_used(
-            db,
-            record["TokenId"]
-        )
+    if not user_repository.reset_password(token, password):
+        flash(request, "Invalid or expired reset link")
+        return redirect("/forgot-password")
 
     session.clear()
 
