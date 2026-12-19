@@ -1,44 +1,141 @@
-# Internship & Career Portal — Python prototype
+# Internship & Career Portal
+
 ## Team Members
 
 - Youssef Emad - 202508697
 - Reem Sayed - 202510560
 
-CSAI 203, Phase 4. Python / FastAPI / SQLite / Jinja2.
+## Project Overview
 
-## Windows setup
+CSAI 203 - Phase 5 (In Progress)
 
-Open the InternshipCareerPortal_Python_Finalfolder in Visual Studio or VS Code. Open PowerShell in that folder. Use Python 3.13 (the development environment).
+A web application that connects students with recruiters
+and helps students find internships and track applications.
+
+## Technologies
+
+- Python 3.13
+- Flask
+- SQLite
+- HTML and CSS
+- Jinja2
+- Docker
+- GitHub Actions
+- unittest
+
+## Windows Setup
+
+Open the project folder in VS Code and run:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Initialize the database and load the fictional demonstration internships (run once on a fresh local database):
-
-```powershell
 .\.venv\Scripts\python.exe setup_demo.py
-```
-
-Start the website:
-
-```powershell
 .\.venv\Scripts\python.exe app.py
 ```
 
-Open http://127.0.0.1:8000. Stop the server with Ctrl+C. Create a fresh Student or Recruiter account using Register; no real accounts are included. In Visual Studio, select app.py as the startup item and .venv as the interpreter; in VS Code, use Run Python File in Terminal with the same interpreter.
+Open http://127.0.0.1:8000
 
-## Manual verification checklist
+## Password Recovery Setup
 
-- Register, reject a duplicate email, reject incorrect credentials, sign in and sign out.
-- As a Student, save and reload your profile; upload, download and replace a demo PDF (maximum 5 MB).
-- Browse the two demo listings; search, filter and view details.
-- Check that applying without a CV is rejected; upload a demo CV, apply, check Applied status, reject a duplicate application, then withdraw and check Withdrawn status.
-- As a Recruiter, save and reload a company profile; its verification status should be Pending. Student-only pages should reject recruiter access.
+Configure the email environment variables before starting
+the application:
 
-These are test procedures, not recorded pass results. Record actual results before submission. The seed dates are relative to the first insertion; old seed records may expire. Admin verification, recruiter listing management, recruiter-side status changes, interviews, password recovery and notifications are not implemented in this revision.
+```powershell
+$env:MAIL_EMAIL = Read-Host "Enter email"
+$env:MAIL_PASSWORD = (Read-Host "Enter App Password" -MaskInput) -replace '\s',''
+```
+
+Never commit email credentials to GitHub.
+
+## Unit Tests
+
+Run the automated tests from the project root:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Current verified results:
+
+- Password Recovery: 4 tests passed
+- Notifications: 6 tests passed
+- Interviews: 2 tests passed
+- Total: 12 tests passed
+
+## Docker
+
+Build the Docker image:
+
+```bash
+docker build -t internship-portal .
+```
+
+Run the container:
+
+```bash
+docker run --rm -p 8000:8000 internship-portal
+```
+
+Open http://localhost:8000
+
+Docker must be installed to run these commands locally.
+Demo data and email configuration require additional setup.
+
+## GitHub Actions
+
+The CI workflow automatically runs on every push
+and pull request.
+
+It performs:
+
+- Dependency installation
+- Unit testing
+- Docker image build
+- Docker container smoke test
+
+The latest verified workflow completed successfully.
+
+## Phase 5 Work Distribution
+
+### Youssef Emad
+
+- FR03: Password Recovery
+- FR12: Interview Invitations
+- FR19: Notifications
+- Docker configuration
+- GitHub Actions
+- Unit testing
+
+### Reem Sayed (Assigned Tasks)
+
+- FR13: Company Profile and Verification
+- FR14: Create Internship Listings
+- FR15: Edit and Close Listings
+- FR16: Review Applicants
+- FR17: Update Application Status
+- FR18: Schedule Interviews
+- FR20: Admin Verification and Moderation
+
+## Current Project Status
+
+Password recovery has been implemented and manually tested.
+
+Student interview and notification pages have been
+implemented. Integration with recruiter actions is pending.
+
+All 12 current unit tests, the Docker build and the
+Docker homepage smoke test have passed.
+
+Full integration testing and final documentation
+are pending.
+
+## Security and Privacy
+
+Do not commit local databases, uploaded CVs,
+session keys, email credentials or virtual environments.
 
 ## Delivery
 
-Keep source, HTML templates, CSS, schema.sql, seed_data.sql, requirements.txt and the revised report. Do not distribute .venv/, .vs/, __pycache__/ or data/ (local database, session key and CVs). Use the final merged Python source on main to produce the submission ZIP. Preserve personal branches and ensure commit history reflects actual contributions.
+The final submission will be prepared from the merged
+main branch after integration and testing.
