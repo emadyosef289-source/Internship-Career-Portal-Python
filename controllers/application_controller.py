@@ -3,7 +3,7 @@ import sqlite3
 from flask import Blueprint, request, current_app
 
 from database import connect
-from models import application
+from models import application, notification
 
 from helpers import page, redirect
 from helpers import require_role, check_csrf, flash
@@ -31,9 +31,9 @@ def index():
     )
 
 
-@router.post("/apply/{listing_id}")
 @router.post("/apply/<int:listing_id>")
 def apply(listing_id):
+
     cover_note = request.form.get("cover_note", "")
     csrf = request.form.get("csrf", "")
 
@@ -51,6 +51,22 @@ def apply(listing_id):
                 listing_id,
                 cover_note.strip()
             )
+
+            recruiters = db.execute("""
+                SELECT r.RecruiterId, i.Title
+                FROM Recruiters r
+                JOIN InternshipListings i
+                    ON r.CompanyId = i.CompanyId
+                WHERE i.ListingId = ?
+            """, (listing_id,)).fetchall()
+
+            for item in recruiters:
+
+                notification.create(
+                    db,
+                    item["RecruiterId"],
+                    f"New application for {item['Title']}"
+                )
 
         flash(
             request,
@@ -70,6 +86,7 @@ def apply(listing_id):
 
 @router.post("/<int:application_id>/withdraw")
 def withdraw(application_id):
+
     csrf = request.form.get("csrf", "")
 
     student_id = require_role(request, "Student")

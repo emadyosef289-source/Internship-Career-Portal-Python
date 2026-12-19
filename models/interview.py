@@ -1,3 +1,7 @@
+from datetime import datetime
+from models import application, notification
+
+
 def get_student_interviews(db, student_id):
     return db.execute("""
         SELECT i.*, l.Title, c.Name AS CompanyName
@@ -11,3 +15,42 @@ def get_student_interviews(db, student_id):
         WHERE a.StudentId = ?
         ORDER BY i.InterviewDate, i.InterviewTime
     """, (student_id,)).fetchall()
+
+
+def schedule(db, company_id, application_id,
+             date, time, mode, location, notes):
+
+    record = application.find_for_company(
+        db, company_id, application_id
+    )
+
+    if record is None:
+        raise ValueError("Application not found")
+
+    if record["Status"] in ("Withdrawn", "Rejected"):
+        raise ValueError("Invalid application status")
+
+    if mode not in ("Online", "In Person"):
+        raise ValueError("Invalid interview mode")
+
+    if not date or not time or not location.strip():
+        raise ValueError("Please complete all fields")
+
+    interview_date = datetime.fromisoformat(date + "T" + time)
+
+    if interview_date <= datetime.now():
+        raise ValueError("Interview must be in the future")
+
+    db.execute("""
+        INSERT INTO Interviews
+        (ApplicationId, InterviewDate, InterviewTime,
+         InterviewMode, Location, Notes)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (application_id, date, time,
+          mode, location, notes))
+
+    notification.create(
+        db,
+        record["StudentId"],
+        f"Interview scheduled on {date} at {time}"
+    )

@@ -1,3 +1,6 @@
+from controllers import recruiter_applicant_controller
+from controllers import recruiter_listing_controller
+from controllers import admin_controller
 import os
 from controllers import notification_controller
 import secrets
@@ -77,7 +80,11 @@ app.register_blueprint(application_controller.router)
 
 app.register_blueprint(notification_controller.router)
 
+app.register_blueprint(recruiter_listing_controller.router)
 
+app.register_blueprint(recruiter_applicant_controller.router)
+
+app.register_blueprint(admin_controller.router)
 # Home Page
 
 @app.get("/")

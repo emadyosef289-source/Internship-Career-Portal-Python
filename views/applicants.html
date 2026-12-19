@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Applicants: {{ listing.Title }}</h1>
+
+<p><a href="/recruiter/listings">&larr; Back to My Listings</a></p>
+
+{% for item in applications %}
+
+    <h2>{{ item.StudentName }}</h2>
+
+    <p>Email: {{ item.Email }}</p>
+
+    <p>Major: {{ item.Major }} | Graduation Year: {{ item.GraduationYear }}</p>
+
+    <p>Skills: {{ item.Skills }}</p>
+
+    <p>Summary: {{ item.Summary }}</p>
+
+    <p>Cover Note: {{ item.CoverNote }}</p>
+
+    <p>Applied At: {{ item.AppliedAt }}</p>
+
+    <p>
+        CV:
+        <a href="/recruiter/applications/{{ item.ApplicationId }}/cv">
+            {{ item.CVFileName }}
+        </a>
+    </p>
+
+    <p>Status: <strong>{{ item.Status }}</strong></p>
+
+    {% if item.Status != 'Withdrawn' %}
+
+        <form method="post"
+              action="/recruiter/applications/{{ item.ApplicationId }}/status">
+
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+
+            <select name="status">
+                {% for status in statuses %}
+                    <option value="{{ status }}"
+                        {% if item.Status == status %}selected{% endif %}>
+                        {{ status }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit">Update Status</button>
+
+        </form>
+{% if item.Status not in ['Withdrawn', 'Rejected'] %}
+
+<h3>Schedule Interview</h3>
+
+<form method="post"
+      action="/recruiter/applications/{{ item.ApplicationId }}/interview">
+
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+
+    <label>Date:</label>
+    <input type="date" name="date" required>
+
+    <label>Time:</label>
+    <input type="time" name="time" required>
+
+    <label>Mode:</label>
+    <select name="mode">
+        <option value="Online">Online</option>
+        <option value="In Person">In Person</option>
+    </select>
+
+    <label>Location or Meeting Link:</label>
+    <input type="text" name="location" required>
+
+    <label>Notes:</label>
+    <textarea name="notes"></textarea>
+
+    <button type="submit">Schedule Interview</button>
+
+</form>
+
+{% endif %}
+    {% else %}
+
+        <p>The student withdrew this application.</p>
+
+    {% endif %}
+
+    <hr>
+
+{% else %}
+
+    <p>No one has applied to this listing yet.</p>
+
+{% endfor %}
+
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>My Internship Listings</h1>
+
+{% if verified %}
+
+<p><a href="/recruiter/listings/new">+ Create New Listing</a></p>
+
+{% else %}
+
+<p>
+    Your company is not verified yet. You can post listings
+    after an administrator approves your
+    <a href="/recruiter/company">company profile</a>.
+</p>
+
+{% endif %}
+
+{% for listing in listings %}
+
+<h2>{{ listing.Title }}</h2>
+
+<p>Location: {{ listing.Location }} | Type: {{ listing.JobType }}</p>
+
+<p>Deadline: {{ listing.Deadline }}</p>
+
+<p>Status: <strong>{{ listing.Status }}</strong></p>
+
+<p><a href="/recruiter/listings/{{ listing.ListingId }}/applicants">View Applicants</a></p>
+
+{% if listing.Status == 'Open' %}
+
+    <a href="/recruiter/listings/{{ listing.ListingId }}/edit">Edit</a>
+
+    <form method="post"
+          action="/recruiter/listings/{{ listing.ListingId }}/close"
+          onsubmit="return confirm('Close this listing? Students will no longer see it.');">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit">Close Listing</button>
+    </form>
+
+{% endif %}
+
+<hr>
+
+{% else %}
+
+<p>You have not created any listings yet.</p>
+
+{% endfor %}
+
+{% endblock %}
