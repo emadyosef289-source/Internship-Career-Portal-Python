@@ -23,9 +23,10 @@
     <a href="/notifications">Notifications</a>
 {% endif %}
 
-        {% if user.Role == 'Recruiter' %}
-            <a href="/recruiter/company">Company Profile</a>
-        {% endif %}
+      {% if user.Role == 'Recruiter' %}
+    <a href="/recruiter/company">Company Profile</a>
+    <a href="/notifications">Notifications</a>
+{% endif %}
 
         <span>Welcome, {{ user.Name }}</span>
 
