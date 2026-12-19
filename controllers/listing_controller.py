@@ -1,11 +1,11 @@
-from flask import Blueprint, request, current_app, abort
-
-from database import connect
+from flask import Blueprint, request, abort
 from helpers import page, require_role
-from models import internship_listing
+from repositories import listing_repository
 
 
-router = Blueprint("listings", __name__, url_prefix="/internships")
+router = Blueprint(
+    "listings", __name__, url_prefix="/internships"
+)
 
 
 @router.get("")
@@ -16,14 +16,9 @@ def index():
 
     require_role(request, "Student")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-
-        listings = internship_listing.get_all(
-            db,
-            keyword,
-            skills,
-            job_type
-        )
+    listings = listing_repository.get_all(
+        keyword, skills, job_type
+    )
 
     return page(
         request,
@@ -40,18 +35,10 @@ def details(listing_id):
 
     require_role(request, "Student")
 
-    with connect(current_app.config["DB_PATH"]) as db: 
-
-        listing = internship_listing.find(
-            db,
-            listing_id
-        )
+    listing = listing_repository.find(listing_id)
 
     if listing is None:
-        abort(
-            404,
-            "Internship not found"
-        )
+        abort(404, "Internship not found")
 
     return page(
         request,

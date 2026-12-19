@@ -1,15 +1,12 @@
-import sqlite3
-
-from flask import Blueprint, request, current_app
-
-from database import connect
-from models import application, notification
-
+from flask import Blueprint, request
+from repositories import application_repository
 from helpers import page, redirect
 from helpers import require_role, check_csrf, flash
 
 
-router = Blueprint("applications", __name__, url_prefix="/applications")
+router = Blueprint(
+    "applications", __name__, url_prefix="/applications"
+)
 
 
 @router.get("")
@@ -17,12 +14,9 @@ def index():
 
     student_id = require_role(request, "Student")
 
-    with connect(current_app.config["DB_PATH"]) as db:
-
-        applications = application.get_all(
-            db,
-            student_id
-        )
+    applications = application_repository.get_all(
+        student_id
+    )
 
     return page(
         request,
@@ -42,44 +36,16 @@ def apply(listing_id):
     check_csrf(request, csrf)
 
     try:
-
-        with connect(current_app.config["DB_PATH"]) as db:
-
-            application.apply(
-                db,
-                student_id,
-                listing_id,
-                cover_note.strip()
-            )
-
-            recruiters = db.execute("""
-                SELECT r.RecruiterId, i.Title
-                FROM Recruiters r
-                JOIN InternshipListings i
-                    ON r.CompanyId = i.CompanyId
-                WHERE i.ListingId = ?
-            """, (listing_id,)).fetchall()
-
-            for item in recruiters:
-
-                notification.create(
-                    db,
-                    item["RecruiterId"],
-                    f"New application for {item['Title']}"
-                )
-
-        flash(
-            request,
-            "Application submitted successfully"
+        application_repository.apply(
+            student_id,
+            listing_id,
+            cover_note.strip()
         )
 
+        flash(request, "Application submitted successfully")
+
     except ValueError as error:
-
         flash(request, str(error))
-
-    except sqlite3.IntegrityError:
-
-        flash(request, "Unable to submit application")
 
     return redirect("/applications")
 
@@ -93,26 +59,14 @@ def withdraw(application_id):
 
     check_csrf(request, csrf)
 
-    with connect(current_app.config["DB_PATH"]) as db:
-
-        success = application.withdraw(
-            db,
-            student_id,
-            application_id
-        )
+    success = application_repository.withdraw(
+        student_id, application_id
+    )
 
     if success:
-
-        flash(
-            request,
-            "Application withdrawn successfully"
-        )
+        flash(request, "Application withdrawn successfully")
 
     else:
-
-        flash(
-            request,
-            "Unable to withdraw application"
-        )
+        flash(request, "Unable to withdraw application")
 
     return redirect("/applications")

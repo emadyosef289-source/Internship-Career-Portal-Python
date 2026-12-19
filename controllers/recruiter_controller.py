@@ -1,9 +1,7 @@
-from flask import Blueprint, request, current_app, abort
-from database import connect
+from flask import Blueprint, request, abort
+from repositories import recruiter_repository
 from helpers import page, redirect
 from helpers import require_role, check_csrf, flash
-
-from models import recruiter, company_profile
 
 
 router = Blueprint("recruiter", __name__, url_prefix="/recruiter")
@@ -11,19 +9,13 @@ router = Blueprint("recruiter", __name__, url_prefix="/recruiter")
 
 @router.get("/company")
 def company_page():
+
     recruiter_id = require_role(request, "Recruiter")
 
-    with connect(current_app.config["DB_PATH"]) as db:
+    found, company = recruiter_repository.get_company(recruiter_id)
 
-        record = recruiter.find(db, recruiter_id)
-
-        if record is None:
-            abort(404, "Recruiter not found")
-
-        company = company_profile.find(
-            db,
-            record["CompanyId"]
-        )
+    if not found:
+        abort(404, "Recruiter not found")
 
     return page(
         request,
@@ -45,21 +37,16 @@ def update_company():
     check_csrf(request, csrf)
 
     try:
-        with connect(current_app.config["DB_PATH"]) as db:
+        saved = recruiter_repository.save_company(
+            recruiter_id,
+            name.strip(),
+            description.strip(),
+            website.strip(),
+            contact.strip()
+        )
 
-            record = recruiter.find(db, recruiter_id)
-
-            if record is None:
-                abort(404, "Recruiter not found")
-
-            company_profile.save(
-                db,
-                record,
-                name.strip(),
-                description.strip(),
-                website.strip(),
-                contact.strip()
-            )
+        if not saved:
+            abort(404, "Recruiter not found")
 
         flash(request, "Company profile saved successfully")
 

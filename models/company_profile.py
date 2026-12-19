@@ -46,9 +46,12 @@ def save(db, recruiter, name, description, website, contact):
             """,
             (name, description, website, contact, company_id)
         )
-        def is_verified(db, company_id):
-          if company_id is None:
-            return False
+
+
+def is_verified(db, company_id):
+
+    if company_id is None:
+        return False
 
     row = db.execute(
         """

@@ -1,9 +1,7 @@
 import secrets
 from flask import session, current_app, abort, render_template
 from flask import redirect as flask_redirect
-from database import connect
-from models import user
-
+from repositories import user_repository
 
 def redirect(url):
     return flask_redirect(url, code=303)
@@ -15,8 +13,7 @@ def current_user(request):
     if user_id is None:
         return None
 
-    with connect(current_app.config["DB_PATH"]) as db:
-        account = user.find_by_id(db, user_id)
+    account = user_repository.find_by_id(user_id)
 
     if account is None or account["AccountStatus"] != "Active":
         return None
