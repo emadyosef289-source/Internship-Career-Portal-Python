@@ -1,3 +1,4 @@
+import os
 from controllers import notification_controller
 import secrets
 from pathlib import Path
@@ -47,8 +48,13 @@ if not secret_file.exists():
     )
 
 app.secret_key = secret_file.read_text(encoding="utf-8")
-
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.environ.get("HTTPS_ENABLED") == "1"
+)
 
 app.config["PERMANENT_SESSION_LIFETIME"] = 3600
 
@@ -85,8 +91,16 @@ from threading import Timer
 
 if __name__ == "__main__":
 
-    Timer(2, lambda: webbrowser.open(
-        "http://127.0.0.1:8000"
-    )).start()
+    if os.environ.get("HTTPS_ENABLED") == "1":
+        app.run(
+            host="127.0.0.1",
+            port=8000,
+            ssl_context="adhoc"
+        )
 
-    app.run(host="127.0.0.1", port=8000)
+    else:
+        Timer(2, lambda: webbrowser.open(
+            "http://127.0.0.1:8000"
+        )).start()
+
+        app.run(host="127.0.0.1", port=8000)

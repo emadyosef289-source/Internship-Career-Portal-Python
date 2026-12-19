@@ -1,3 +1,4 @@
+import os
 from email_service import send_reset_email
 from urllib.parse import urlencode
 from flask import Blueprint, request, session, current_app
@@ -124,12 +125,16 @@ def forgot_password():
             token = password_reset.create_reset_token(db, account["UserId"])
 
     if token is not None:
+        if os.environ.get("HTTPS_ENABLED") == "1":
+            reset_link = "https://127.0.0.1:8000/reset-password?"
+    else:
         reset_link = "http://127.0.0.1:8000/reset-password?"
-        reset_link += urlencode({"token": token})
 
-        try:
-            send_reset_email(email, reset_link)
-        except Exception:
+    reset_link += urlencode({"token": token})
+
+    try:
+        send_reset_email(email, reset_link)
+    except Exception:
             current_app.logger.error("Reset email delivery failed")
 
     flash(request, "If the email exists, a reset link will be sent")
