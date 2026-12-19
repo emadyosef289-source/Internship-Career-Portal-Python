@@ -97,13 +97,9 @@ def update_application_status(application_id):
             abort(404, "Recruiter not found")
 
         try:
-            listing_id = application.set_status(
-                db,
-                record["CompanyId"],
-                application_id,
-                status
-            )
-
+           listing_id = application.set_status(
+                db, record["CompanyId"], application_id, status, recruiter_id
+)
         except ValueError as error:
             flash(request, str(error))
             return redirect("/recruiter/listings")

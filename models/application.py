@@ -140,16 +140,14 @@ def find_for_company(db, company_id, application_id):
     ).fetchone()
 
 
-def set_status(db, company_id, application_id, new_status):
+def set_status(db, company_id, application_id, new_status, recruiter_id):
 
     if new_status not in STATUSES:
         raise ValueError("Invalid status")
 
     db.execute("BEGIN IMMEDIATE")
 
-    record = find_for_company(
-        db, company_id, application_id
-    )
+    record = find_for_company(db, company_id, application_id)
 
     if record is None:
         raise ValueError("Application not found")
@@ -164,6 +162,17 @@ def set_status(db, company_id, application_id, new_status):
             SET Status = ?
             WHERE ApplicationId = ?
         """, (new_status, application_id))
+
+        db.execute("""
+            INSERT INTO ApplicationStatusHistory
+            (ApplicationId, RecruiterId, OldStatus, NewStatus)
+            VALUES (?, ?, ?, ?)
+        """, (
+            application_id,
+            recruiter_id,
+            record["Status"],
+            new_status
+        ))
 
         notification.create(
             db,

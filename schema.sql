@@ -113,3 +113,17 @@ CREATE TABLE IF NOT EXISTS Notifications (
     FOREIGN KEY (UserId)
         REFERENCES Users(UserId)
 );
+CREATE TABLE IF NOT EXISTS ApplicationStatusHistory (
+    HistoryId INTEGER PRIMARY KEY,
+    ApplicationId INTEGER NOT NULL,
+    RecruiterId INTEGER NOT NULL,
+    OldStatus TEXT NOT NULL,
+    NewStatus TEXT NOT NULL,
+    ChangedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (ApplicationId)
+        REFERENCES Applications(ApplicationId),
+
+    FOREIGN KEY (RecruiterId)
+        REFERENCES Recruiters(RecruiterId)
+);
