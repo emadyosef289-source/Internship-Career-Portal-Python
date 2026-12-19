@@ -1,12 +1,18 @@
 import unittest
-from app import app
+import shutil
+from app import create_app
 from models import user
 
 
 class TestSecurity(unittest.TestCase):
 
     def setUp(self):
+        app = create_app("Testing")
         self.client = app.test_client()
+
+        self.addCleanup(
+            shutil.rmtree, app.config["DB_PATH"].parent
+        )
 
     def test_password_hashing(self):
         password = "Test12345"
