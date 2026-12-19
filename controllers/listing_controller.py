@@ -16,7 +16,7 @@ def index():
 
     require_role(request, "Student")
 
-    with connect(	"current_app.config[""DB_PATH""]") as db:
+    with connect(current_app.config["DB_PATH"]) as db:
 
         listings = internship_listing.get_all(
             db,
@@ -40,7 +40,7 @@ def details(listing_id):
 
     require_role(request, "Student")
 
-    with connect(	"current_app.config[""DB_PATH""]") as db:
+    with connect(current_app.config["DB_PATH"]) as db: 
 
         listing = internship_listing.find(
             db,

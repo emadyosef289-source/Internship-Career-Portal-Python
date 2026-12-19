@@ -82,3 +82,12 @@ def register(db, name, email, password, role):
             "INSERT INTO Recruiters (RecruiterId) VALUES (?)",
             (user_id,)
         )
+        
+def update_password(db, user_id, new_password):
+    if len(new_password) < 8:
+        raise ValueError("Password must be at least 8 characters")
+
+    db.execute(
+        "UPDATE Users SET PasswordHash = ? WHERE UserId = ?",
+        (hash_password(new_password), user_id)
+    )

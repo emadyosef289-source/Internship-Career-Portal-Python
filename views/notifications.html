@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Notifications</h2>
+
+{% for notification in notifications %}
+
+<div class="card">
+
+    <p>{{ notification.Message }}</p>
+
+    <small>{{ notification.CreatedAt }}</small>
+
+    {% if notification.IsRead == 0 %}
+
+    <p>Unread</p>
+
+    <form method="post"
+          action="/notifications/{{ notification.NotificationId }}/read">
+
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+
+        <button type="submit">Mark as Read</button>
+
+    </form>
+
+    {% else %}
+
+    <p>Read</p>
+
+    {% endif %}
+
+</div>
+
+{% else %}
+
+<p>No notifications yet.</p>
+
+{% endfor %}
+
+{% endblock %}

@@ -1,3 +1,4 @@
+from models import interview
 from pathlib import Path
 from uuid import uuid4
 
@@ -20,9 +21,9 @@ def profile_page():
 
     student_id = require_role(request, "Student")
 
-    with connect(	"current_app.config[""DB_PATH""]") as db:
+    with connect(current_app.config["DB_PATH"]) as db:
         record = student.find(db, student_id)
-
+        
     if record is None:
         abort(404, "Student not found")
 
@@ -46,7 +47,7 @@ def update_profile():
     check_csrf(request, csrf)
 
     try:
-        with connect(	"current_app.config[""DB_PATH""]") as db:
+        with connect(current_app.config["DB_PATH"]) as db:
 
             if student.find(db, student_id) is None:
                 abort(404, "Student not found")
@@ -73,7 +74,7 @@ def cv_page():
 
     student_id = require_role(request, "Student")
 
-    with connect(	"current_app.config[""DB_PATH""]") as db:
+    with connect(current_app.config["DB_PATH"]) as db:
         record = cv.latest(db, student_id)
 
     return page(request, "cv.html", cv=record)
@@ -116,7 +117,7 @@ def upload_cv():
     path.write_bytes(content)
 
     try:
-        with connect(	"current_app.config[""DB_PATH""]") as db:
+        with connect(current_app.config["DB_PATH"]) as db:
             cv.add(
                 db,
                 student_id,
@@ -138,7 +139,7 @@ def download_cv(cv_id):
 
     student_id = require_role(request, "Student")
 
-    with connect(	"current_app.config[""DB_PATH""]") as db:
+    with connect(current_app.config["DB_PATH"]) as db:
         record = cv.find_owned(db, student_id, cv_id)
 
     if record is None:
@@ -155,3 +156,11 @@ def download_cv(cv_id):
         as_attachment=True,
         download_name=record["FileName"]
     )
+@router.get("/interviews")
+def interviews_page():
+    student_id = require_role(request, "Student")
+
+    with connect(current_app.config["DB_PATH"]) as db:
+        interviews = interview.get_student_interviews(db, student_id)
+
+    return page(request, "interviews.html", interviews=interviews)

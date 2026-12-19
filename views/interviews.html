@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Interview Invitations</h2>
+
+{% if interviews %}
+
+<table>
+    <tr>
+        <th>Internship</th>
+        <th>Company</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Mode</th>
+        <th>Location</th>
+        <th>Notes</th>
+        <th>Status</th>
+    </tr>
+
+    {% for i in interviews %}
+    <tr>
+        <td>{{ i.Title }}</td>
+        <td>{{ i.CompanyName }}</td>
+        <td>{{ i.InterviewDate }}</td>
+        <td>{{ i.InterviewTime }}</td>
+        <td>{{ i.InterviewMode }}</td>
+        <td>{{ i.Location }}</td>
+        <td>{{ i.Notes or "-" }}</td>
+        <td>{{ i.Status }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% else %}
+
+<p>No interview invitations yet.</p>
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,14 @@
+.venv/
+.git/
+.vs/
+.vscode/
+__pycache__/
+**/__pycache__/
+*.pyc
+data/
+.env
+.env.*
+current_app.config[[]DB_PATH]
+*.docx
+*.pdf
+*.zip

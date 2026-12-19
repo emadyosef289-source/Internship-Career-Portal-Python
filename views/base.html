@@ -19,11 +19,20 @@
     <a href="/student/cv">My CV</a>
     <a href="/internships">Internships</a>
     <a href="/applications">My Applications</a>
+    <a href="/student/interviews">Interviews</a>
+    <a href="/notifications">Notifications</a>
 {% endif %}
 
-        {% if user.Role == 'Recruiter' %}
-            <a href="/recruiter/company">Company Profile</a>
-        {% endif %}
+{% if user.Role == 'Admin' %}
+    <a href="/admin/companies">Company Verification</a>
+    <a href="/admin/listings">Manage Internships</a>
+{% endif %}
+
+{% if user.Role == 'Recruiter' %}
+    <a href="/recruiter/company">Company Profile</a>
+    <a href="/recruiter/listings">My Listings</a>
+    <a href="/notifications">Notifications</a>
+{% endif %}
 
         <span>Welcome, {{ user.Name }}</span>
 

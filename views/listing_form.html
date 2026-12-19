@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>{{ 'Edit' if editing else 'Create' }} Internship Listing</h1>
+
+<form method="post">
+
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+
+    <label>Title</label>
+    <input name="title" value="{{ listing.Title if listing else '' }}" required>
+
+    <label>Description</label>
+    <textarea name="description" required>{{ listing.Description if listing else '' }}</textarea>
+
+    <label>Location</label>
+    <input name="location" value="{{ listing.Location if listing else '' }}" required>
+
+    <label>Eligibility</label>
+    <input name="eligibility" value="{{ listing.Eligibility if listing else '' }}" required>
+
+    <label>Skills</label>
+    <input name="skills" value="{{ listing.Skills if listing else '' }}" required>
+
+    <label>Job Type</label>
+    <select name="job_type" required>
+        {% for type in job_types %}
+        <option value="{{ type }}"
+                {% if listing and listing.JobType == type %}selected{% endif %}>
+            {{ type }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label>Start Date</label>
+    <input type="date" name="start_date" value="{{ listing.StartDate if listing else '' }}" required>
+
+    <label>End Date</label>
+    <input type="date" name="end_date" value="{{ listing.EndDate if listing else '' }}" required>
+
+    <label>Application Deadline</label>
+    <input type="date" name="deadline" value="{{ listing.Deadline if listing else '' }}" required>
+
+    <button type="submit">Save Listing</button>
+
+</form>
+
+{% endblock %}
