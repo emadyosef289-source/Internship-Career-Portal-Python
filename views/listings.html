@@ -36,6 +36,24 @@
 
     </select>
 
+    <label>Sort By</label>
+
+    <select name="sort_by">
+
+        <option value="">Default</option>
+
+        <option value="deadline"
+            {% if sort_by == 'deadline' %}selected{% endif %}>
+            Nearest Deadline
+        </option>
+
+        <option value="alphabetical"
+            {% if sort_by == 'alphabetical' %}selected{% endif %}>
+            Alphabetical
+        </option>
+
+    </select>
+
     <button type="submit">Search</button>
 
     <a href="/internships">Reset</a>
