@@ -27,5 +27,7 @@ jobs:
       - name: Test Docker container
         run: |
           docker run -d --name portal -p 8000:8000 internship-portal
-          curl --retry 10 --retry-connrefused --retry-delay 2 --fail http://localhost:8000/
+          sleep 5
+          docker logs portal
+          curl --retry 10 --retry-all-errors --retry-delay 2 --fail http://localhost:8000/
           docker stop portal
