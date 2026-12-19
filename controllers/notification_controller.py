@@ -52,3 +52,14 @@ def mark_read(notification_id):
     )
 
     return redirect("/notifications")
+@router.post("/read-all")
+def read_all():
+
+    user_id = notification_user()
+
+    csrf = request.form.get("csrf", "")
+    check_csrf(request, csrf)
+
+    notification_repository.mark_all_read(user_id)
+
+    return redirect("/notifications")

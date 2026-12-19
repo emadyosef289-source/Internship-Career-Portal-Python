@@ -14,14 +14,23 @@ def index():
 
     student_id = require_role(request, "Student")
 
+    status = request.args.get("status", "")
+
     applications = application_repository.get_all(
         student_id
     )
 
+    if status:
+        applications = [
+            a for a in applications
+            if a["Status"] == status
+        ]
+
     return page(
         request,
         "applications.html",
-        applications=applications
+        applications=applications,
+        status=status
     )
 
 
