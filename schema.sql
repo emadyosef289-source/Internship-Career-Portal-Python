@@ -99,3 +99,13 @@ CREATE TABLE IF NOT EXISTS Interviews (
     FOREIGN KEY (ApplicationId)
         REFERENCES Applications(ApplicationId)
 );
+CREATE TABLE IF NOT EXISTS Notifications (
+    NotificationId INTEGER PRIMARY KEY,
+    UserId INTEGER NOT NULL,
+    Message TEXT NOT NULL,
+    CreatedAt TEXT DEFAULT CURRENT_TIMESTAMP,
+    IsRead INTEGER NOT NULL DEFAULT 0,
+
+    FOREIGN KEY (UserId)
+        REFERENCES Users(UserId)
+);

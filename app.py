@@ -1,3 +1,4 @@
+from controllers import notification_controller
 import secrets
 from pathlib import Path
 from flask import Flask, request
@@ -67,6 +68,8 @@ app.register_blueprint(recruiter_controller.router)
 app.register_blueprint(listing_controller.router)
 
 app.register_blueprint(application_controller.router)
+
+app.register_blueprint(notification_controller.router)
 
 
 # Home Page
