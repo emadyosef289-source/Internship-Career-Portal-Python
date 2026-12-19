@@ -1,5 +1,5 @@
 from flask import Blueprint, request, abort
-from helpers import page, require_role
+from helpers import page, require_role, check_csrf, redirect, flash
 from repositories import listing_repository
 from listing_strategy import get_strategy
 
@@ -52,3 +52,48 @@ def details(listing_id):
         "listing_details.html",
         listing=listing
     )
+
+
+@router.post("/<int:listing_id>/save")
+def save(listing_id):
+
+    student_id = require_role(request, "Student")
+    check_csrf(request, request.form.get("csrf"))
+
+    if listing_repository.find(listing_id) is None:
+        abort(404, "Internship not found")
+
+    listing_repository.save_listing(student_id, listing_id)
+
+    flash(request, "Internship saved successfully")
+
+    return redirect("/internships/saved")
+
+
+@router.get("/saved")
+def saved():
+
+    student_id = require_role(request, "Student")
+
+    listings = listing_repository.get_saved_listings(student_id)
+
+    return page(
+        request,
+        "saved_listings.html",
+        listings=listings
+    )
+
+
+@router.post("/<int:listing_id>/remove")
+def remove(listing_id):
+
+    student_id = require_role(request, "Student")
+    check_csrf(request, request.form.get("csrf"))
+
+    listing_repository.remove_saved_listing(
+        student_id, listing_id
+    )
+
+    flash(request, "Internship removed successfully")
+
+    return redirect("/internships/saved")

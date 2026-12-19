@@ -127,3 +127,10 @@ CREATE TABLE IF NOT EXISTS ApplicationStatusHistory (
     FOREIGN KEY (RecruiterId)
         REFERENCES Recruiters(RecruiterId)
 );
+CREATE TABLE IF NOT EXISTS SavedInternships (
+    StudentId INTEGER NOT NULL,
+    ListingId INTEGER NOT NULL,
+    PRIMARY KEY (StudentId, ListingId),
+    FOREIGN KEY (StudentId) REFERENCES Students(StudentId),
+    FOREIGN KEY (ListingId) REFERENCES InternshipListings(ListingId)
+);

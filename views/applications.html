@@ -20,6 +20,22 @@
     <p>Cover Note: {{ application.CoverNote }}</p>
 
     {% if application.Status == 'Applied' %}
+    <form method="get" action="/applications">
+
+    <label>Filter by Status:</label>
+
+    <select name="status">
+        <option value="">All</option>
+        <option value="Applied">Applied</option>
+        <option value="Shortlisted">Shortlisted</option>
+        <option value="Accepted">Accepted</option>
+        <option value="Rejected">Rejected</option>
+        <option value="Withdrawn">Withdrawn</option>
+    </select>
+
+    <button type="submit">Filter</button>
+
+</form>
 
         <form method="post"
               action="/applications/{{ application.ApplicationId }}/withdraw">

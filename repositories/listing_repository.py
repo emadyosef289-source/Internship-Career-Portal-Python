@@ -133,4 +133,30 @@ def close(recruiter_id, listing_id):
         internship_listing.close(
             db, record["CompanyId"], listing_id
         )
-        
+def save_listing(student_id, listing_id):
+    with connect(current_app.config["DB_PATH"]) as db:
+        db.execute(
+            """INSERT OR IGNORE INTO SavedInternships
+            (StudentId, ListingId) VALUES (?, ?)""",
+            (student_id, listing_id)
+        )
+
+
+def get_saved_listings(student_id):
+    with connect(current_app.config["DB_PATH"]) as db:
+        return db.execute(
+            """SELECT l.* FROM InternshipListings l
+            JOIN SavedInternships s
+            ON l.ListingId = s.ListingId
+            WHERE s.StudentId = ?""",
+            (student_id,)
+        ).fetchall()
+
+
+def remove_saved_listing(student_id, listing_id):
+    with connect(current_app.config["DB_PATH"]) as db:
+        db.execute(
+            """DELETE FROM SavedInternships
+            WHERE StudentId = ? AND ListingId = ?""",
+            (student_id, listing_id)
+        )
