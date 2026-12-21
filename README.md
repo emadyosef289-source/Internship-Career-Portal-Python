@@ -4,7 +4,7 @@
 - Youssef Emad - 202508697
 - Reem Sayed - 202510560
 
-CSAI 203, Phase 4. Python / FastAPI / SQLite / Jinja2.
+CSAI 203, Phase 4. Python / Flask / SQLite / Jinja2.
 
 ## Windows setup
 
