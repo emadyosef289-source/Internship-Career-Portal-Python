@@ -1,39 +1,36 @@
-from fastapi import APIRouter, Request, Form
-from database import connect
+import os
+from email_service import send_reset_email
+from urllib.parse import urlencode
+from flask import Blueprint, request, session, current_app
 from models import user
+from repositories import user_repository
 from helpers import page, redirect, check_csrf, flash
 
-
-router = APIRouter()
+router = Blueprint("auth", __name__)
 
 
 @router.get("/register")
-def register_page(request: Request):
+def register_page():
     return page(request, "register.html")
 
 
 @router.post("/register")
-def register(
-    request: Request,
-    name: str = Form(""),
-    email: str = Form(""),
-    password: str = Form(""),
-    role: str = Form(""),
-    csrf: str = Form("")
-):
+def register():
+    name = request.form.get("name", "")
+    email = request.form.get("email", "")
+    password = request.form.get("password", "")
+    role = request.form.get("role", "")
+    csrf = request.form.get("csrf", "")
 
     check_csrf(request, csrf)
 
     try:
-        with connect(request.app.state.db_path) as db:
-
-            user.register(
-                db,
-                name.strip(),
-                email.strip().lower(),
-                password,
-                role
-            )
+        user_repository.register(
+            name.strip(),
+            email.strip().lower(),
+            password,
+            role
+        )
 
     except ValueError as error:
         return page(
@@ -48,25 +45,21 @@ def register(
 
 
 @router.get("/login")
-def login_page(request: Request):
+def login_page():
     return page(request, "login.html")
 
 
 @router.post("/login")
-def login(
-    request: Request,
-    email: str = Form(""),
-    password: str = Form(""),
-    csrf: str = Form("")
-):
+def login():
+    email = request.form.get("email", "")
+    password = request.form.get("password", "")
+    csrf = request.form.get("csrf", "")
 
     check_csrf(request, csrf)
 
-    with connect(request.app.state.db_path) as db:
-        account = user.find_by_email(
-            db,
-            email.strip().lower()
-        )
+    account = user_repository.find_by_email(
+        email.strip().lower()
+    )
 
     if account is None or not user.verify_password(
         password,
@@ -85,21 +78,106 @@ def login(
             error="Account is not active"
         )
 
-    request.session.clear()
+    session.clear()
 
-    request.session["user_id"] = account["UserId"]
+    session["user_id"] = account["UserId"]
+    session.permanent = True
 
     return redirect("/")
 
 
 @router.post("/logout")
-def logout(
-    request: Request,
-    csrf: str = Form("")
-):
+def logout():
+    csrf = request.form.get("csrf", "")
 
     check_csrf(request, csrf)
 
-    request.session.clear()
+    session.clear()
+
+    return redirect("/login")
+
+
+@router.get("/forgot-password")
+def forgot_password_page():
+    return page(request, "forgot_password.html")
+
+
+@router.post("/forgot-password")
+def forgot_password():
+    email = request.form.get("email", "").strip().lower()
+    csrf = request.form.get("csrf", "")
+
+    check_csrf(request, csrf)
+
+    token = user_repository.create_reset_token(email)
+
+    if token is not None:
+
+        if os.environ.get("HTTPS_ENABLED") == "1":
+            reset_link = "https://127.0.0.1:8000/reset-password?"
+        else:
+            reset_link = "http://127.0.0.1:8000/reset-password?"
+
+        reset_link += urlencode({"token": token})
+
+        try:
+            send_reset_email(email, reset_link)
+        except Exception:
+            current_app.logger.error("Reset email delivery failed")
+
+    flash(request, "If the email exists, a reset link will be sent")
+
+    return redirect("/forgot-password")
+
+
+@router.get("/reset-password")
+def reset_password_page():
+    token = request.args.get("token", "")
+
+    record = user_repository.find_valid_token(token)
+
+    if record is None:
+        flash(request, "Invalid or expired reset link")
+        return redirect("/forgot-password")
+
+    return page(
+        request,
+        "reset_password.html",
+        token=token
+    )
+
+
+@router.post("/reset-password")
+def reset_password():
+    token = request.form.get("token", "")
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
+    csrf = request.form.get("csrf", "")
+
+    check_csrf(request, csrf)
+
+    if len(password) < 8:
+        return page(
+            request,
+            "reset_password.html",
+            token=token,
+            error="Password must be at least 8 characters"
+        )
+
+    if password != confirm_password:
+        return page(
+            request,
+            "reset_password.html",
+            token=token,
+            error="Passwords do not match"
+        )
+
+    if not user_repository.reset_password(token, password):
+        flash(request, "Invalid or expired reset link")
+        return redirect("/forgot-password")
+
+    session.clear()
+
+    flash(request, "Password changed successfully")
 
     return redirect("/login")

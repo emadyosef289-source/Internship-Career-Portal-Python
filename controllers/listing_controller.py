@@ -1,31 +1,30 @@
-from fastapi import APIRouter, Request, HTTPException
+from flask import Blueprint, request, abort
+from helpers import page, require_role, check_csrf, redirect, flash
+from repositories import listing_repository
+from listing_strategy import get_strategy
 
-from database import connect
-from helpers import page, require_role
-from models import internship_listing
 
-
-router = APIRouter(prefix="/internships")
+router = Blueprint(
+    "listings", __name__, url_prefix="/internships"
+)
 
 
 @router.get("")
-def index(
-    request: Request,
-    keyword: str = "",
-    skills: str = "",
-    job_type: str = ""
-):
+def index():
+
+    keyword = request.args.get("keyword", "")
+    skills = request.args.get("skills", "")
+    job_type = request.args.get("job_type", "")
+    sort_by = request.args.get("sort_by", "")
 
     require_role(request, "Student")
 
-    with connect(request.app.state.db_path) as db:
+    listings = listing_repository.get_all(
+        keyword, skills, job_type
+    )
 
-        listings = internship_listing.get_all(
-            db,
-            keyword,
-            skills,
-            job_type
-        )
+    strategy = get_strategy(sort_by)
+    listings = strategy.sort(listings)
 
     return page(
         request,
@@ -33,30 +32,68 @@ def index(
         listings=listings,
         keyword=keyword,
         skills=skills,
-        job_type=job_type
+        job_type=job_type,
+        sort_by=sort_by
     )
 
 
-@router.get("/{listing_id}")
-def details(request: Request, listing_id: int):
+@router.get("/<int:listing_id>")
+def details(listing_id):
 
     require_role(request, "Student")
 
-    with connect(request.app.state.db_path) as db:
-
-        listing = internship_listing.find(
-            db,
-            listing_id
-        )
+    listing = listing_repository.find(listing_id)
 
     if listing is None:
-        raise HTTPException(
-            404,
-            "Internship not found"
-        )
+        abort(404, "Internship not found")
 
     return page(
         request,
         "listing_details.html",
         listing=listing
     )
+
+
+@router.post("/<int:listing_id>/save")
+def save(listing_id):
+
+    student_id = require_role(request, "Student")
+    check_csrf(request, request.form.get("csrf"))
+
+    if listing_repository.find(listing_id) is None:
+        abort(404, "Internship not found")
+
+    listing_repository.save_listing(student_id, listing_id)
+
+    flash(request, "Internship saved successfully")
+
+    return redirect("/internships/saved")
+
+
+@router.get("/saved")
+def saved():
+
+    student_id = require_role(request, "Student")
+
+    listings = listing_repository.get_saved_listings(student_id)
+
+    return page(
+        request,
+        "saved_listings.html",
+        listings=listings
+    )
+
+
+@router.post("/<int:listing_id>/remove")
+def remove(listing_id):
+
+    student_id = require_role(request, "Student")
+    check_csrf(request, request.form.get("csrf"))
+
+    listing_repository.remove_saved_listing(
+        student_id, listing_id
+    )
+
+    flash(request, "Internship removed successfully")
+
+    return redirect("/internships/saved")

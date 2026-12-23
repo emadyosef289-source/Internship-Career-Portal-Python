@@ -1,31 +1,21 @@
-from fastapi import APIRouter, Request, Form, HTTPException
-
-from database import connect
+from flask import Blueprint, request, abort
+from repositories import recruiter_repository
 from helpers import page, redirect
 from helpers import require_role, check_csrf, flash
 
-from models import recruiter, company_profile
 
-
-router = APIRouter(prefix="/recruiter")
+router = Blueprint("recruiter", __name__, url_prefix="/recruiter")
 
 
 @router.get("/company")
-def company_page(request: Request):
+def company_page():
 
     recruiter_id = require_role(request, "Recruiter")
 
-    with connect(request.app.state.db_path) as db:
+    found, company = recruiter_repository.get_company(recruiter_id)
 
-        record = recruiter.find(db, recruiter_id)
-
-        if record is None:
-            raise HTTPException(404, "Recruiter not found")
-
-        company = company_profile.find(
-            db,
-            record["CompanyId"]
-        )
+    if not found:
+        abort(404, "Recruiter not found")
 
     return page(
         request,
@@ -35,35 +25,28 @@ def company_page(request: Request):
 
 
 @router.post("/company")
-def update_company(
-    request: Request,
-    name: str = Form(""),
-    description: str = Form(""),
-    website: str = Form(""),
-    contact: str = Form(""),
-    csrf: str = Form("")
-):
+def update_company():
+    name = request.form.get("name", "")
+    description = request.form.get("description", "")
+    website = request.form.get("website", "")
+    contact = request.form.get("contact", "")
+    csrf = request.form.get("csrf", "")
 
     recruiter_id = require_role(request, "Recruiter")
 
     check_csrf(request, csrf)
 
     try:
-        with connect(request.app.state.db_path) as db:
+        saved = recruiter_repository.save_company(
+            recruiter_id,
+            name.strip(),
+            description.strip(),
+            website.strip(),
+            contact.strip()
+        )
 
-            record = recruiter.find(db, recruiter_id)
-
-            if record is None:
-                raise HTTPException(404, "Recruiter not found")
-
-            company_profile.save(
-                db,
-                record,
-                name.strip(),
-                description.strip(),
-                website.strip(),
-                contact.strip()
-            )
+        if not saved:
+            abort(404, "Recruiter not found")
 
         flash(request, "Company profile saved successfully")
 

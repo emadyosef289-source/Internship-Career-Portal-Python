@@ -1,5 +1,5 @@
 from models import internship_listing, cv
-
+from models import notification
 
 def get_all(db, student_id):
 
@@ -82,3 +82,103 @@ def withdraw(db, student_id, application_id):
     )
 
     return cursor.rowcount == 1
+STATUSES = ("Under Review", "Shortlisted", "Accepted", "Rejected")
+
+
+def for_listing(db, company_id, listing_id):
+    """Applicants of one listing, only if it belongs to this company."""
+
+    return db.execute(
+        """
+        SELECT a.ApplicationId, a.AppliedAt, a.Status, a.CoverNote,
+               u.Name AS StudentName, u.Email,
+               s.Major, s.Skills, s.GraduationYear, s.Summary,
+               c.FileName AS CVFileName
+
+        FROM Applications a
+
+        JOIN InternshipListings i
+        ON a.ListingId = i.ListingId
+
+        JOIN Students s
+        ON a.StudentId = s.StudentId
+
+        JOIN Users u
+        ON s.StudentId = u.UserId
+
+        JOIN CVs c
+        ON a.CVId = c.CVId
+
+WHERE a.ListingId = ?
+AND i.CompanyId = ?
+AND a.Status != 'Withdrawn'
+
+        ORDER BY a.AppliedAt DESC, a.ApplicationId DESC
+        """,
+        (listing_id, company_id)
+    ).fetchall()
+
+
+def find_for_company(db, company_id, application_id):
+    """One application, only if its listing belongs to this company."""
+
+    return db.execute(
+        """
+        SELECT a.*, c.FileName AS CVFileName, c.FilePath AS CVFilePath
+
+        FROM Applications a
+
+        JOIN InternshipListings i
+        ON a.ListingId = i.ListingId
+
+        JOIN CVs c
+        ON a.CVId = c.CVId
+WHERE a.ApplicationId = ?
+AND i.CompanyId = ?
+AND a.Status != 'Withdrawn'
+        """,
+        (application_id, company_id)
+    ).fetchone()
+
+
+def set_status(db, company_id, application_id, new_status, recruiter_id):
+
+    if new_status not in STATUSES:
+        raise ValueError("Invalid status")
+
+    db.execute("BEGIN IMMEDIATE")
+
+    record = find_for_company(db, company_id, application_id)
+
+    if record is None:
+        raise ValueError("Application not found")
+
+    if record["Status"] == "Withdrawn":
+        raise ValueError("Withdrawn applications cannot be changed")
+
+    if record["Status"] != new_status:
+
+        db.execute("""
+            UPDATE Applications
+            SET Status = ?
+            WHERE ApplicationId = ?
+        """, (new_status, application_id))
+
+        db.execute("""
+            INSERT INTO ApplicationStatusHistory
+            (ApplicationId, RecruiterId, OldStatus, NewStatus)
+            VALUES (?, ?, ?, ?)
+        """, (
+            application_id,
+            recruiter_id,
+            record["Status"],
+            new_status
+        ))
+
+        notification.create(
+            db,
+            record["StudentId"],
+            f"Your application status changed to {new_status}"
+        )
+
+    return record["ListingId"]

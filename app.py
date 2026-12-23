@@ -1,118 +1,123 @@
+import os
 import secrets
-from pathlib import Path
+import webbrowser
 
-from fastapi import FastAPI, Request
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from starlette.middleware.sessions import SessionMiddleware
+from pathlib import Path
+from threading import Timer
+from tempfile import mkdtemp
+from flask import Flask, request
+
+from config import DevelopmentConfig, TestingConfig, ProductionConfig
 
 from controllers import auth_controller
 from controllers import student_controller
 from controllers import recruiter_controller
 from controllers import listing_controller
 from controllers import application_controller
+from controllers import notification_controller
+from controllers import recruiter_listing_controller
+from controllers import recruiter_applicant_controller
+from controllers import admin_controller
 
 from database import initialize
 from helpers import page
 
-import uvicorn
-
-
 ROOT = Path(__file__).resolve().parent
-
 DATA = ROOT / "data"
 
-DATA.mkdir(exist_ok=True)
 
-app = FastAPI(title="Internship Career Portal")
+def create_app(config_name="Development"):
 
+    app = Flask(__name__, template_folder="views", static_folder="static")
 
-# Database
+    if config_name == "Development":
+        app.config.from_object(DevelopmentConfig)
+        data_folder = DATA
 
-app.state.db_path = DATA / "portal.db"
+    elif config_name == "Testing":
+        app.config.from_object(TestingConfig)
+        data_folder = Path(mkdtemp())
 
-initialize(app.state.db_path)
+    elif config_name == "Production":
+        app.config.from_object(ProductionConfig)
+        data_folder = Path(os.environ.get("PRODUCTION_DATA", DATA / "production"))
 
+    else:
+        raise ValueError("Invalid configuration")
 
-# CV Uploads Folder
+    data_folder.mkdir(parents=True, exist_ok=True)
 
-app.state.uploads = DATA / "Uploads"
+    app.config["DB_PATH"] = data_folder / "portal.db"
+    initialize(app.config["DB_PATH"])
 
-app.state.uploads.mkdir(exist_ok=True)
+    app.config["UPLOADS"] = data_folder / "Uploads"
+    app.config["UPLOADS"].mkdir(exist_ok=True)
 
+    if config_name == "Testing":
+        app.secret_key = secrets.token_hex(32)
 
-# HTML Pages
+    elif config_name == "Production":
+        app.secret_key = os.environ["SECRET_KEY"]
 
-app.state.templates = Jinja2Templates(
-    directory=str(ROOT / "views")
-)
+    else:
+        secret_file = DATA / "session.key"
 
+        if not secret_file.exists():
+            secret_file.write_text(
+                secrets.token_hex(32),
+                encoding="utf-8"
+            )
 
-# Session Configuration
+        app.secret_key = secret_file.read_text(encoding="utf-8")
 
-secret_file = DATA / "session.key"
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
 
-if not secret_file.exists():
-    secret_file.write_text(
-        secrets.token_hex(32),
-        encoding="utf-8"
+    app.config["SESSION_COOKIE_SECURE"] = (
+        config_name == "Production"
+        or (
+            config_name == "Development"
+            and os.environ.get("HTTPS_ENABLED") == "1"
+        )
     )
 
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=secret_file.read_text(encoding="utf-8"),
-    same_site="lax",
-    max_age=3600
-)
+    app.config["PERMANENT_SESSION_LIFETIME"] = 3600
 
+    app.register_blueprint(auth_controller.router)
+    app.register_blueprint(student_controller.router)
+    app.register_blueprint(recruiter_controller.router)
+    app.register_blueprint(listing_controller.router)
+    app.register_blueprint(application_controller.router)
+    app.register_blueprint(notification_controller.router)
+    app.register_blueprint(recruiter_listing_controller.router)
+    app.register_blueprint(recruiter_applicant_controller.router)
+    app.register_blueprint(admin_controller.router)
 
-# CSS Files
+    @app.get("/")
+    def home():
+        return page(request, "home.html")
 
-app.mount(
-    "/static",
-    StaticFiles(directory=str(ROOT / "static")),
-    name="static"
-)
-
-
-# Controllers
-
-app.include_router(auth_controller.router)
-
-app.include_router(student_controller.router)
-
-app.include_router(recruiter_controller.router)
-
-app.include_router(listing_controller.router)
-
-app.include_router(application_controller.router)
-
-
-# Home Page
-
-@app.get("/")
-def home(request: Request):
-    return page(request, "home.html")
-
-
-# Run Project
-
-import webbrowser
-from threading import Timer
+    return app
 
 if __name__ == "__main__":
 
-    Timer(2, lambda: webbrowser.open(
-        "http://127.0.0.1:8000"
-    )).start()
+    app = create_app(os.environ.get("APP_CONFIG", "Development"))
 
-    uvicorn.run(
-        app,
-        host="127.0.0.1",
-        port=8000
-    )
-    uvicorn.run(
-        app,
-        host="127.0.0.1",
-        port=8000
-    )
+    if os.environ.get("HTTPS_ENABLED") == "1":
+        app.run(
+            host="127.0.0.1",
+            port=8000,
+            ssl_context="adhoc",
+            use_reloader=False
+        )
+
+    else:
+        Timer(2, lambda: webbrowser.open(
+            "http://127.0.0.1:8000"
+        )).start()
+
+        app.run(
+            host="127.0.0.1",
+            port=8000,
+            use_reloader=False
+        )

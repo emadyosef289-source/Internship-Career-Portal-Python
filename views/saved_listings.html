@@ -1,0 +1,28 @@
+<h1>Saved Internships</h1>
+
+<a href="/internships">Browse Internships</a>
+
+{% for listing in listings %}
+
+    <h3>{{ listing.Title }}</h3>
+
+    <p>{{ listing.Description }}</p>
+
+    <a href="/internships/{{ listing.ListingId }}">
+        View Details
+    </a>
+
+    <form method="post"
+          action="/internships/{{ listing.ListingId }}/remove">
+
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+
+        <button type="submit">Remove</button>
+
+    </form>
+
+{% else %}
+
+    <p>No saved internships.</p>
+
+{% endfor %}

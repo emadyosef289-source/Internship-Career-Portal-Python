@@ -78,3 +78,59 @@ CREATE TABLE IF NOT EXISTS Applications (
 
     UNIQUE (StudentId, ListingId)
 );
+CREATE TABLE IF NOT EXISTS PasswordResetTokens (
+    TokenId INTEGER PRIMARY KEY,
+    UserId INTEGER NOT NULL,
+    TokenHash TEXT NOT NULL UNIQUE,
+    ExpiresAt TEXT NOT NULL,
+    Used INTEGER NOT NULL DEFAULT 0,
+
+    FOREIGN KEY (UserId)
+        REFERENCES Users(UserId)
+);
+
+CREATE TABLE IF NOT EXISTS Interviews (
+    InterviewId INTEGER PRIMARY KEY,
+    ApplicationId INTEGER NOT NULL,
+    InterviewDate TEXT NOT NULL,
+    InterviewTime TEXT NOT NULL,
+    InterviewMode TEXT NOT NULL DEFAULT 'In Person'
+        CHECK (InterviewMode IN ('Online', 'In Person')),
+    Location TEXT NOT NULL,
+    Notes TEXT,
+    Status TEXT NOT NULL DEFAULT 'Scheduled',
+    FOREIGN KEY (ApplicationId)
+        REFERENCES Applications(ApplicationId)
+);
+
+CREATE TABLE IF NOT EXISTS Notifications (
+    NotificationId INTEGER PRIMARY KEY,
+    UserId INTEGER NOT NULL,
+    Message TEXT NOT NULL,
+    CreatedAt TEXT DEFAULT CURRENT_TIMESTAMP,
+    IsRead INTEGER NOT NULL DEFAULT 0,
+
+    FOREIGN KEY (UserId)
+        REFERENCES Users(UserId)
+);
+CREATE TABLE IF NOT EXISTS ApplicationStatusHistory (
+    HistoryId INTEGER PRIMARY KEY,
+    ApplicationId INTEGER NOT NULL,
+    RecruiterId INTEGER NOT NULL,
+    OldStatus TEXT NOT NULL,
+    NewStatus TEXT NOT NULL,
+    ChangedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (ApplicationId)
+        REFERENCES Applications(ApplicationId),
+
+    FOREIGN KEY (RecruiterId)
+        REFERENCES Recruiters(RecruiterId)
+);
+CREATE TABLE IF NOT EXISTS SavedInternships (
+    StudentId INTEGER NOT NULL,
+    ListingId INTEGER NOT NULL,
+    PRIMARY KEY (StudentId, ListingId),
+    FOREIGN KEY (StudentId) REFERENCES Students(StudentId),
+    FOREIGN KEY (ListingId) REFERENCES InternshipListings(ListingId)
+);

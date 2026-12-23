@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Company Verification</h1>
+
+{% for company in companies %}
+
+    <h2>{{ company.Name }}</h2>
+
+    <p>Description: {{ company.Description }}</p>
+    <p>Website: {{ company.Website }}</p>
+    <p>Contact: {{ company.Contact }}</p>
+    <p>Status: {{ company.VerificationStatus }}</p>
+
+    <form method="post"
+          action="/admin/companies/{{ company.CompanyId }}/verify">
+
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+
+        <button type="submit" name="status" value="Verified">
+            Approve
+        </button>
+
+        <button type="submit" name="status" value="Rejected">
+            Reject
+        </button>
+
+    </form>
+
+    <hr>
+
+{% else %}
+
+    <p>No companies found.</p>
+
+{% endfor %}
+
+{% endblock %}
